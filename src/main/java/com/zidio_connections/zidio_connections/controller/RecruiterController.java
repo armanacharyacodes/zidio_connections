@@ -7,12 +7,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -34,8 +36,35 @@ public class RecruiterController {
 
     @GetMapping(value = "/getRecruiterProfile/{userId}")
     @PreAuthorize("hasAnyRole('ROLE_APPLIER','ROLE_RECRUITER','ROLE_ADMIN')")
-    public ResponseEntity<Recruiter> getRecruiterProfile(@PathVariable Long userId) {
-        return ResponseEntity.ok(recruiterService.getByUserId(userId));
+    public ResponseEntity<?> getRecruiterProfile(@PathVariable Long userId,
+                                                 Authentication authentication) {
+        System.out.println("Authenticated user: " + authentication.getName());
+        System.out.println("Authorities: " + authentication.getAuthorities());
+
+        try {
+            Recruiter recruiter = recruiterService.getByUserId(userId);
+            return ResponseEntity.ok(recruiter);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Recruiter not found with userId: " + userId);
+        }
+    }
+
+    @GetMapping(value = "/getRecruiterByEmail")
+    @PreAuthorize("hasAnyRole('ROLE_APPLIER','ROLE_RECRUITER','ROLE_ADMIN')")
+    public ResponseEntity<?> getRecruiterByEmail(@RequestParam String email,
+                                                 Authentication authentication) {
+        System.out.println("Authenticated user: " + authentication.getName());
+        System.out.println("Authorities: " + authentication.getAuthorities());
+        System.out.println("Requested email: " + email);
+
+        try {
+            Recruiter recruiter = recruiterService.getRecruiterByEmail(email.trim());
+            return ResponseEntity.ok(recruiter);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Recruiter not found with email: " + email);
+        }
     }
 
     @GetMapping("/getAllRecruiters")
@@ -49,10 +78,5 @@ public class RecruiterController {
     public ResponseEntity<String> deleteRecruiter(@PathVariable Long id) {
         recruiterService.deleteRecruiter(id);
         return ResponseEntity.ok("Recruiter deleted");
-    }
-
-    @GetMapping("/recruiterCheck")
-    public String recruiterCheck() {
-        return "Recruiter Controller";
     }
 }

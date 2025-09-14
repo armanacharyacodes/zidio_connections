@@ -6,8 +6,10 @@ import com.zidio_connections.zidio_connections.entity.User;
 import com.zidio_connections.zidio_connections.repository.RecruiterRepository;
 import com.zidio_connections.zidio_connections.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +48,14 @@ public class RecruiterService {
         return recruiterRepository.save(recruiter);
     }
 
+    public Recruiter getRecruiterByEmail(String email) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email cannot be null or empty");
+        }
+        return recruiterRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Recruiter not found with email: " + email));
+    }
+
     public Recruiter getByUserId(Long userId) {
         if (userId == null) {
             throw new IllegalArgumentException("User ID cannot be null");
@@ -74,6 +84,14 @@ public class RecruiterService {
         recruiter.setCompanyLocation(recruiterDTO.getCompanyLocation());
         recruiter.setWebsite(recruiterDTO.getWebsite());
         return recruiter;
+    }
+
+    public Recruiter findById(Long recruiterId) {
+        return recruiterRepository.findAll()               // or a custom query
+                .stream()
+                .filter(r -> r.getId().equals(recruiterId))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     public List<Recruiter> getAllRecruiters() {

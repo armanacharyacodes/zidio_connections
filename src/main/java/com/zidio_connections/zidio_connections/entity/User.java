@@ -36,5 +36,5 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
-    private boolean active = true;
+    private Boolean active = true;
 }

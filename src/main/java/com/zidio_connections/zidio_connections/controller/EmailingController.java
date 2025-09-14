@@ -5,7 +5,7 @@ import com.zidio_connections.zidio_connections.service.EmailingService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,12 +18,14 @@ public class EmailingController {
     private EmailingService emailingService;
 
     @PostMapping("/emailing")
-    public ResponseEntity<String> sendEmail(@Valid @RequestBody EmailingRequestDTO request) {
-        return ResponseEntity.ok(emailingService.sendEmail(request));
-    }
-
-    @GetMapping("/emailingCheck")
-    public String emailingCheck() {
-        return "Emailing Controller";
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_RECRUITER')")
+    public ResponseEntity<?> sendEmail(@Valid @RequestBody EmailingRequestDTO request) {
+        try {
+            emailingService.sendEmail(request);
+            return ResponseEntity.ok("Email sent successfully");
+        } catch (Exception e) {
+            return ResponseEntity.status(500)
+                    .body("Failed to send email: " + e.getMessage());
+        }
     }
 }

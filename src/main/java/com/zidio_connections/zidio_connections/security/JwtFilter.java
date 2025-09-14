@@ -7,21 +7,21 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
-    private final UserDetailsService userDetailsService;
-    private final AuthService authService;
+    private final AuthService authService; // ✅ use your AuthService
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -36,25 +36,37 @@ public class JwtFilter extends OncePerRequestFilter {
 
         String token = header.substring(7);
 
-        // 1. black-list check
+        // ✅ reject blacklisted tokens
         if (authService.isTokenBlacklisted(token)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            return; // stop here
+            return;
         }
 
-        // 2. validate and build authentication
         try {
             String username = jwtUtil.getUsername(token);
+
+
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                var userDetails = userDetailsService.loadUserByUsername(username);
-                if (jwtUtil.isValid(token)) {
-                    var authToken = new UsernamePasswordAuthenticationToken(
-                            userDetails, null, userDetails.getAuthorities());
-                    authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                    SecurityContextHolder.getContext().setAuthentication(authToken);
-                }
+                var authorities = jwtUtil.getAuthorities(token)
+                        .stream()
+                        .map(SimpleGrantedAuthority::new)
+                        .collect(Collectors.toList());
+
+                // Get full user entity
+                var user = authService.findByEmail(username);
+
+                // Wrap into UserPrincipal
+                var userPrincipal = new UserPrincipal(user);
+
+                var authToken = new UsernamePasswordAuthenticationToken(
+                        userPrincipal, null, authorities);
+
+                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                SecurityContextHolder.getContext().setAuthentication(authToken);
             }
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            System.err.println("JWT filter error: " + e.getMessage());
+        }
 
         filterChain.doFilter(request, response);
     }

@@ -6,8 +6,10 @@ import com.zidio_connections.zidio_connections.entity.User;
 import com.zidio_connections.zidio_connections.repository.JobSeekerRepository;
 import com.zidio_connections.zidio_connections.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -78,6 +80,11 @@ public class JobSeekerService {
         jobSeeker.setResumeUrl(jobSeekerDTO.getResumeUrl());
         jobSeeker.setCertificateJpg(jobSeekerDTO.getCertificateJpg());
         return jobSeeker;
+    }
+
+    public JobSeeker findById(Long jobSeekerId) {
+        return jobSeekerRepository.findById(jobSeekerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     public List<JobSeeker> getAllJobSeekers() {

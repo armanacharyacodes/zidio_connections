@@ -1,6 +1,8 @@
 package com.zidio_connections.zidio_connections.security;
 
-import io.jsonwebtoken.*;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -19,9 +21,8 @@ public class JwtUtil {
     private final SecretKey key = Keys.secretKeyFor(SignatureAlgorithm.HS512);
 
     @Value("${jwt.expiration:86400000}")
-    private long expiration;
+    private long expiration; // ms
 
-    /* ---------- create token ---------- */
     public String generateToken(Authentication auth) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expiration);
@@ -39,7 +40,6 @@ public class JwtUtil {
                 .compact();
     }
 
-    /* ---------- helpers ---------- */
     public String getUsername(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(key)
@@ -47,6 +47,24 @@ public class JwtUtil {
                 .parseClaimsJws(token)
                 .getBody()
                 .getSubject();
+    }
+
+    public Date getExpiration(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody()
+                .getExpiration();
+    }
+
+    public String getJti(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody()
+                .get("jti", String.class);
     }
 
     @SuppressWarnings("unchecked")

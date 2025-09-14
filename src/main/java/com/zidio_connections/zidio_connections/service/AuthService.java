@@ -3,7 +3,9 @@ package com.zidio_connections.zidio_connections.service;
 import com.zidio_connections.zidio_connections.dto.UserDTO;
 import com.zidio_connections.zidio_connections.entity.User;
 import com.zidio_connections.zidio_connections.enums.Role;
+import com.zidio_connections.zidio_connections.repository.TokenBlacklistRepository;
 import com.zidio_connections.zidio_connections.repository.UserRepository;
+import com.zidio_connections.zidio_connections.security.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,13 +17,17 @@ import java.util.Set;
 
 @Service
 public class AuthService {
-    private final Set<String> blacklistedTokens = new HashSet<>();
+    private final Set<String> blacklistedJti = new HashSet<>();
 
     @Autowired
     private UserRepository userRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    JwtUtil jwtUtil;
+    @Autowired
+    private TokenBlacklistRepository blacklistRepo;
 
     public User register(UserDTO userDTO) {
         if (userRepository.findByUserEmail(userDTO.getUserEmail()).isPresent()) {
@@ -40,19 +46,22 @@ public class AuthService {
         User user = userRepository.findByUserEmail(email)
                 .orElseThrow(() -> new RuntimeException("Invalid Credentials"));
 
-        if (!user.isActive()) throw new RuntimeException("Account is deactivated");
+        if (!user.getActive()) throw new RuntimeException("Account is deactivated");
 
         if (!passwordEncoder.matches(password, user.getPassword()))
             throw new RuntimeException("Invalid Credentials");
         return user;
     }
 
-    public void logoutSimple() {
+    public void logout(String token) {
+        if (token != null && !token.isBlank()) {
+            blacklistedJti.add(jwtUtil.getJti(token));
+        }
         SecurityContextHolder.clearContext();
     }
 
     public boolean isTokenBlacklisted(String token) {
-        return blacklistedTokens.contains(token);
+        return blacklistedJti.contains(jwtUtil.getJti(token));
     }
 
     public List<User> getAllUsers() {
@@ -62,7 +71,7 @@ public class AuthService {
     public void toggleUserActive(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-        user.setActive(!user.isActive());
+        user.setActive(!user.getActive());
         userRepository.save(user);
     }
 
@@ -78,4 +87,23 @@ public class AuthService {
         }
         userRepository.delete(user);
     }
+
+    public User findByEmail(String email) {
+        return userRepository.findByUserEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    public User findById(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found with ID: " + userId));
+    }
+
+    public User getUserByUserName(String userName) {
+        if (userName == null || userName.isBlank()) {
+            throw new IllegalArgumentException("User name cannot be empty");
+        }
+        return userRepository.findByUserName(userName)
+                .orElseThrow(() -> new RuntimeException("User not found with name: " + userName));
+    }
+
 }

@@ -48,15 +48,33 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers( "/static/**", "/api/auth/**", "/api/admin/**",
-                                "/api/jobseekers/**", "/api/recruiters/**", "api/jobPosts/**",
-                                "/api/notifications/**", "/api/applications/**")
-                        .permitAll()
+                        .requestMatchers(
+                                "/dashboard", "/chooseRole", "/registerRole",
+                                "/admin/**",
+                                "/jobseeker/**",
+                                "/recruiter/**",
+                                "/forgot-password",
+                                "/jobseeker/editProfile",
+                                "/css/**", "/js/**", "/images/**", "/WEB-INF/views/**"
+                        ).permitAll()
+                        .requestMatchers(
+                                "/api/auth/**",
+                                "/api/admin/**",
+                                "/api/jobseekers/**",
+                                "/api/recruiters/**",
+                                "/api/jobPosts/**",
+                                "/api/notifications/**",
+                                "/api/upload/**",
+                                "/api/dashboard/**",
+                                "/api/applications/**",
+                                "/api/subscriptions/**",
+                                "/api/payments/**",
+                                "/api/plans/**"
+                        ).permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
-        System.out.println(">>> registering permitAll for /api/auth/register");
 
         return http.build();
     }
