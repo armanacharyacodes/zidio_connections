@@ -44,6 +44,15 @@ public class AuthController {
         return ResponseEntity.ok(new AuthResponseDTO(token, "Login successful"));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout(@RequestBody String token) {
+        if (token == null || token.isBlank()) {
+            return ResponseEntity.badRequest().body("Token is required");
+        }
+        authService.logout(token);
+        return ResponseEntity.ok("Logout successful");
+    }
+
     @PostMapping("/loginAdmin")
     public ResponseEntity<AuthResponseDTO> loginAdmin(@RequestBody LoginRequestDTO dto) {
         Authentication auth = authenticationManager.authenticate(
