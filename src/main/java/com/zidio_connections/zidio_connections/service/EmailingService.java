@@ -68,4 +68,20 @@ public class EmailingService {
         }
     }
 
+    public void sendInvoiceViaEmail(EmailingRequestDTO req, File pdfFile) {
+        try {
+            // add the invoice to the existing DTO
+            req.getAttachmentPaths().add(pdfFile.getAbsolutePath());
+
+            // send exactly like a normal email
+            sendEmail(req);
+
+            log.info("Invoice {} mailed to {}", pdfFile.getName(), req.getTo());
+
+        } catch (Exception e) {
+            log.error("Could not mail invoice {}", pdfFile.getName(), e);
+            throw new RuntimeException("Invoice email failed", e);
+        }
+    }
+
 }

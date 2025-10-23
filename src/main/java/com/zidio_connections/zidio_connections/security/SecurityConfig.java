@@ -69,7 +69,8 @@ public class SecurityConfig {
                                 "/api/applications/**",
                                 "/api/subscriptions/**",
                                 "/api/payments/**",
-                                "/api/plans/**"
+                                "/api/plans/**",
+                                "/api/invoice"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

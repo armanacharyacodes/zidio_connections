@@ -1,7 +1,9 @@
 package com.zidio_connections.zidio_connections.controller;
 
 import com.zidio_connections.zidio_connections.dto.ApplicationStatusDTO;
+import com.zidio_connections.zidio_connections.dto.CourseStatusDTO;
 import com.zidio_connections.zidio_connections.dto.JobStatusDTO;
+import com.zidio_connections.zidio_connections.dto.SubscriptionStatusDTO;
 import com.zidio_connections.zidio_connections.dto.UserStatusDTO;
 import com.zidio_connections.zidio_connections.service.AnalyticsService;
 import lombok.RequiredArgsConstructor;
@@ -34,5 +36,17 @@ public class AnalyticsController {
     @PreAuthorize("hasAnyRole('ROLE_APPLIER','ROLE_RECRUITER','ROLE_ADMIN')")
     public ResponseEntity<ApplicationStatusDTO> getApplicationStatus() {
         return ResponseEntity.ok(analyticsService.fetchApplicationStatus());
+    }
+
+    @GetMapping("/courseStatus")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<CourseStatusDTO> getCourseStatus() {
+        return ResponseEntity.ok(analyticsService.fetchCourseStatusDTO());
+    }
+
+    @GetMapping("/subscriptionStatus")
+    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<SubscriptionStatusDTO> getSubscriptionStatus() {
+        return ResponseEntity.ok(analyticsService.fetchSubscriptionStatus());
     }
 }
